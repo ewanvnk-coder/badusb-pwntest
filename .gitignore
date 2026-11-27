@@ -1,1 +1,6 @@
-# nothing to ignore yet
+# GitHub holds only the animation (assets/) + README.
+# Everything below stays local (payload + helper scripts).
+/payloads/
+/config.sh
+/push-to-tembed.sh
+/scripts/

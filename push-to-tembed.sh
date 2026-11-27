@@ -33,6 +33,16 @@ fi
 trap 'sync; umount "$MNT" 2>/dev/null && echo "unmounted, safe to unplug" || true' EXIT
 
 mkdir -p "$MNT/badusb"
+
+echo "--- removing existing payloads from the card's /badusb/ ---"
+if ls "$MNT/badusb/"*.txt >/dev/null 2>&1; then
+    for f in "$MNT/badusb/"*.txt; do echo "  deleting $(basename "$f")"; done
+    rm -f "$MNT/badusb/"*.txt
+else
+    echo "  (none found)"
+fi
+
+echo "--- installing the master payload ---"
 cp -v "$SRC"/*.txt "$MNT/badusb/"
 sync
 echo "---"

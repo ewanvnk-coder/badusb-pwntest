@@ -1,86 +1,97 @@
 # badusb-pwntest
 
 A **non-destructive BadUSB proof-of-concept** for a T-Embed (LilyGO T-Embed CC1101)
-running **Bruce** firmware. When you run the payload against a machine *you own and are
-authorised to test*, the T-Embed acts as a USB keyboard, opens a terminal, downloads a
-small script from this repo, and that script pops up a `PWNED!` image.
+running **Bruce** firmware. Plug the T-Embed into a machine *you own / are authorised to
+test*, run the payload, and it acts as a USB keyboard: opens a terminal, pulls a tiny
+script from this repo, and that script pops a `PWNED!` image (or any app/animation you
+swap in). It does **not** steal data, persist, or hide. The point is the picture.
 
-That is all it does. It does **not** steal data, install anything persistent, change any
-settings, or hide itself. The whole point is the picture. Use it only on your own
-hardware or where you have explicit permission. BadUSB keystroke injection against
-machines you do not own is illegal in most places.
+Keystroke injection against machines you don't own is illegal in most places. Your box,
+your rules.
 
-## What happens, step by step
+## One master payload
 
-1. You plug the T-Embed into the target and run one of the `payloads/*.txt` scripts from
-   Bruce's **BadUSB** menu.
-2. The T-Embed types for you:
-   - **Windows** -> `Win+R` -> PowerShell -> downloads and runs `scripts/pwn.ps1`
-   - **macOS** -> Spotlight -> Terminal -> downloads and runs `scripts/pwn.sh`
-   - **Linux** -> run box / terminal -> downloads and runs `scripts/pwn.sh`
-3. The downloaded script detects the OS, downloads `pwned.png`, and opens it in the
-   default image viewer. Done.
+`payloads/pwn.txt` is the whole thing. It fires three blocks in order - Windows, macOS,
+Linux - and only the block matching the host actually does anything; the others send
+harmless modifier combos and stray text.
 
-### "Detects the OS"
+> Run it against a **clean desktop** (no terminal or text field focused), so the
+> non-matching blocks' keystrokes land nowhere.
 
-Ducky Script on the device can't branch, so **OS detection happens in two places**:
+The **Linux block is tuned for labwc** (`Super+Q` launches `foot`, per your rc.xml).
+For other desktops, edit that block (comments inside show the GNOME `ALT+F2` and the
+generic `CTRL+ALT+T` variants).
 
-- You pick the payload that matches the target OS on the T-Embed (each opens the right
-  terminal for that OS).
-- `pwn.sh` then detects macOS vs Linux at runtime (`uname`) and opens the image the right
-  way (`open` vs `xdg-open`). `pwn.ps1` reports the Windows version.
+### Flow
 
-So one `.sh` covers both Unix targets; you only choose Windows vs Unix on the device.
+| Host | How it opens a shell | Then runs |
+|------|----------------------|-----------|
+| Windows | `Win+R` -> PowerShell | `scripts/pwn.ps1` |
+| macOS | Spotlight -> Terminal | `scripts/pwn.sh` |
+| Linux (labwc) | `Super+Q` -> foot | `scripts/pwn.sh` |
+
+`pwn.sh` auto-detects macOS vs Linux (`uname`) and opens the image the right way.
+
+## Swap the payload (change the image or the app/animation)
+
+You edit the **scripts**, not the `.txt`. Two knobs at the top of each:
+
+- **Different image:** drop a `.png`/`.jpg` into `assets/`, set `IMG="yourfile.png"`
+  (`$IMG` in the `.ps1`).
+- **A real app / animation instead:** set `CMD` to any command; when `CMD` is non-empty
+  the image is skipped and the command runs. Examples are listed in the files:
+  - `CMD="cmatrix"` - green matrix rain in the terminal
+  - `CMD="xdg-open https://some.link"` - open a web page / web animation
+  - `CMD="aafire -driver slang"` - ascii fire
+
+After editing: `git commit -am "swap payload" && git push`. The target pulls the new
+version on the next run (nothing to re-flash on the T-Embed).
+
+Files to edit:
+- `scripts/pwn.sh`  - Linux + macOS
+- `scripts/pwn.ps1` - Windows
 
 ## Files
 
 ```
-payloads/
-  windows.txt          Win+R -> PowerShell one-liner
-  macos.txt            Spotlight -> Terminal
-  linux.txt            GNOME ALT+F2 -> terminal guess (kgx/gnome-terminal/konsole/...)
-  linux_ctrlalt.txt    fallback: CTRL+ALT+T opens terminal
-scripts/
-  pwn.ps1              Windows: download + show pwned.png
-  pwn.sh               Linux/macOS: detect OS, download + show pwned.png
-pwned.png              the payload image
-config.sh              rewrite the GitHub URL in every file at once
+payloads/pwn.txt     the single master BadUSB script
+scripts/pwn.sh       Linux/macOS: show IMG, or run CMD
+scripts/pwn.ps1      Windows: show IMG, or run CMD
+assets/pwned.png     the default image
+config.sh            rewrite the GitHub user/repo/branch in every file at once
+push-to-tembed.sh    mount the T-Embed SD and copy payloads/ to its /badusb/
 ```
 
 ## Setup
 
-1. **Point the payloads at your repo.** They ship pointing at
-   `ewanvnk-coder/badusb-pwntest` on branch `main`. If your username, repo name, or
-   branch differ, run:
+1. **Point at your repo** (ships pointing at `ewanvnk-coder/badusb-pwntest`, branch
+   `main`). If anything differs:
    ```sh
    ./config.sh <github-user> <repo> [branch]
    ```
-2. **Push to GitHub** (must be a public repo so the target can fetch over HTTPS with no
-   auth):
+2. **Push to a PUBLIC GitHub repo** (the target fetches over HTTPS, no auth):
    ```sh
-   git remote add origin https://github.com/<github-user>/<repo>.git
    git push -u origin main
    ```
-   Confirm the raw URL loads in a browser, e.g.
-   `https://raw.githubusercontent.com/<github-user>/<repo>/main/pwned.png`.
-3. **Copy the payloads to the T-Embed SD card** into Bruce's BadUSB folder
-   (`/badusb/` on the SD). Then: Bruce menu -> Others/BadUSB -> pick the OS payload ->
-   Run.
+   Check a raw URL loads, e.g.
+   `https://raw.githubusercontent.com/ewanvnk-coder/badusb-pwntest/main/assets/pwned.png`.
+3. **Load the T-Embed.** Put it in USB mass-storage mode (pick USB in its launcher),
+   then: `sudo ./push-to-tembed.sh` (needs root to mount). It copies `payloads/pwn.txt`
+   into the card's `/badusb/`.
+4. On the T-Embed: Bruce -> **BadUSB** -> `pwn.txt` -> Run.
 
-## Notes / tuning
+## Notes
 
-- The `DELAY` values are conservative. If a step fires before the window is ready on a
-  slow machine, bump the delay before it.
-- Windows SmartScreen / execution policy: the one-liner uses
-  `-ExecutionPolicy Bypass`, which works for an in-memory `iex` without touching machine
-  policy. A locked-down host with Constrained Language Mode or script-block blocking may
-  still stop it. That is expected; it's a demo, not an evasion tool.
-- Linux: `linux.txt` targets GNOME (ALT+F2). On KDE/XFCE/other, use `linux_ctrlalt.txt`.
-- No network on the target, or GitHub blocked -> nothing pops. The scripts print a
-  failure line and exit cleanly.
+- `DELAY` values are conservative. If a step fires before its window is ready, bump the
+  delay before it.
+- No network on the target, or GitHub blocked -> nothing pops; the script prints a
+  failure line and exits.
+- Windows: the one-liner uses `-ExecutionPolicy Bypass` for an in-memory `iex`; a
+  locked-down host (Constrained Language Mode, script-block blocking) may still stop it.
+  Expected - this is a demo, not an evasion tool.
 
 ## Scope
 
 Authorised testing and security education only, on devices you own or have written
-permission to test. This repo is intentionally harmless: swapping `pwned.png` for
-anything that alters the target turns a demo into an attack, and that's on you.
+permission to test. Swapping `pwned.png` for anything that alters the target turns a
+demo into an attack, and that's on you.

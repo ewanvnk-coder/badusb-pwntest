@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PWNED</title>
+<style>
+  :root { color-scheme: dark; }
+  html,body { margin:0; height:100%; background:#000; overflow:hidden; cursor:none; }
+  #rain { position:fixed; inset:0; display:block; }
+  .wrap { position:fixed; inset:0; display:flex; flex-direction:column;
+          align-items:center; justify-content:center; font-family:"JetBrains Mono",ui-monospace,monospace; }
+  .pwned { font-size:min(26vw,320px); font-weight:900; letter-spacing:.04em; color:#ff2020;
+           text-shadow:0 0 18px rgba(255,20,20,.6); position:relative; animation:flick 2.6s infinite; }
+  .pwned::before, .pwned::after { content:"PWNED!"; position:absolute; inset:0; }
+  .pwned::before { color:#00e0ff; mix-blend-mode:screen; animation:gl1 2.2s infinite steps(2); }
+  .pwned::after  { color:#ff00c8; mix-blend-mode:screen; animation:gl2 1.9s infinite steps(2); }
+  @keyframes gl1 { 0%,100%{transform:translate(0,0)} 20%{transform:translate(-5px,2px)} 40%{transform:translate(4px,-3px)} 60%{transform:translate(-3px,-2px)} }
+  @keyframes gl2 { 0%,100%{transform:translate(0,0)} 25%{transform:translate(5px,-2px)} 55%{transform:translate(-4px,3px)} 75%{transform:translate(3px,2px)} }
+  @keyframes flick { 0%,100%{opacity:1} 7%{opacity:.4} 9%{opacity:1} 50%{opacity:.92} 52%{opacity:.5} 54%{opacity:1} }
+  .sub { color:#d8ffd8; font-size:min(3.4vw,26px); margin-top:.4em; letter-spacing:.08em; text-shadow:0 0 8px rgba(0,255,0,.4); }
+  .tag { color:#6a6a80; font-size:min(2.6vw,16px); margin-top:1.4em; }
+  .scan { position:fixed; inset:0; pointer-events:none; mix-blend-mode:overlay;
+          background:repeating-linear-gradient(0deg, rgba(255,255,255,.06) 0 1px, transparent 1px 3px); animation:scroll 8s linear infinite; }
+  @keyframes scroll { to { background-position:0 100vh; } }
+  .vig { position:fixed; inset:0; pointer-events:none; box-shadow:inset 0 0 40vmin rgba(0,0,0,.9); }
+</style>
+</head>
+<body>
+<canvas id="rain"></canvas>
+<div class="wrap">
+  <div class="pwned">PWNED!</div>
+  <div class="sub">this machine ran code from a USB keyboard</div>
+  <div class="tag">non-destructive demo &nbsp;//&nbsp; nothing was changed &nbsp;//&nbsp; click for fullscreen</div>
+</div>
+<div class="scan"></div>
+<div class="vig"></div>
+<script>
+  const c = document.getElementById('rain'), x = c.getContext('2d');
+  let cols, drops, fs = 18;
+  const glyphs = "01<>/\\{}[]#$%&*=+-abcdefghijklmnopqrstuvwxyz".split("");
+  function resize(){ c.width = innerWidth; c.height = innerHeight; cols = Math.floor(c.width/fs); drops = Array(cols).fill(1); }
+  addEventListener('resize', resize); resize();
+  function frame(){
+    x.fillStyle = "rgba(0,0,0,.08)"; x.fillRect(0,0,c.width,c.height);
+    x.fillStyle = "#00ff5a"; x.font = fs+"px monospace";
+    for(let i=0;i<cols;i++){
+      const g = glyphs[(Math.random()*glyphs.length)|0];
+      x.fillText(g, i*fs, drops[i]*fs);
+      if(drops[i]*fs > c.height && Math.random() > .975) drops[i]=0;
+      drops[i]++;
+    }
+    requestAnimationFrame(frame);
+  }
+  frame();
+  addEventListener('click', ()=>{ (document.documentElement.requestFullscreen||(()=>{})).call(document.documentElement); });
+</script>
+</body>
+</html>

